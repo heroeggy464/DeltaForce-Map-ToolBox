@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>三角洲行动地图工具</title>
     <style>
-        /* 基础重置 */
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
@@ -18,9 +17,8 @@
             overflow: hidden;
         }
 
-        /* ===== 左侧边栏 ===== */
         #sidebar {
-            width: 360px; 
+            width: 360px;
             min-width: 320px;
             max-width: 45vw;
             height: 100vh;
@@ -33,7 +31,6 @@
             overflow-y: auto;
         }
 
-        /* 侧边栏头部 */
         .sidebar-header {
             padding: 24px;
             background-color: #222;
@@ -44,19 +41,14 @@
             font-weight: 600;
             margin: 0;
         }
-        
-        /* 标题绿白拼接 */
         .title-green { color: #4ade80; }
         .title-white { color: #ffffff; }
 
-        /* 侧边栏内容 */
         .sidebar-content {
             padding: 20px 24px;
             flex-grow: 1;
         }
 
-        /* ===== 折叠菜单样式 ===== */
-        /* 折叠菜单主按钮 */
         .collapse-btn {
             display: flex;
             justify-content: space-between;
@@ -71,41 +63,29 @@
             cursor: pointer;
             transition: color 0.2s;
         }
-        .collapse-btn:hover {
-            color: #fff;
-        }
-        
-        /* 展开/收起箭头 */
+        .collapse-btn:hover { color: #fff; }
         .collapse-icon {
             transition: transform 0.3s ease;
             font-size: 12px;
         }
-        /* 展开时箭头旋转 */
-        .collapse-btn.open .collapse-icon {
-            transform: rotate(90deg);
-        }
+        .collapse-btn.open .collapse-icon { transform: rotate(90deg); }
 
-        /* 列表容器 - 用于控制折叠 */
         .map-list-wrapper {
             max-height: 0;
             overflow: hidden;
             transition: max-height 0.3s ease-out;
         }
-        /* 展开状态 */
         .map-list-wrapper.open {
-            max-height: 500px; /* 能放下6个地图即可 */
+            max-height: 500px;
             transition: max-height 0.4s ease-in;
         }
 
-        /* 地图列表 */
         .map-list {
             list-style: none;
             padding: 0;
             margin: 10px 0 0 0;
         }
-        .map-list li {
-            margin-bottom: 8px;
-        }
+        .map-list li { margin-bottom: 8px; }
 
         .map-btn {
             display: flex;
@@ -126,8 +106,6 @@
             background-color: #2a2a2a;
             color: #ccc;
         }
-
-        /* 选中/激活状态 */
         .map-btn.active {
             background-color: #333;
             border: 1px solid #4ade80;
@@ -141,7 +119,6 @@
             font-weight: bold;
         }
 
-        /* ===== 右侧地图区域 ===== */
         #map-area {
             flex-grow: 1;
             background-color: #141414;
@@ -153,7 +130,7 @@
         .map-wrapper {
             position: relative;
             display: inline-block;
-            max-width: 100%; 
+            max-width: 100%;
         }
 
         .map-wrapper img {
@@ -170,7 +147,7 @@
             min-width: 60px;
             min-height: 24px;
             max-width: 90px;
-            background-color: #d32f2f; 
+            background-color: #d32f2f;
             border: 2px solid #ff5c5c;
             border-radius: 6px;
             color: #ffffff;
@@ -188,7 +165,6 @@
             z-index: 10;
             box-shadow: 0 2px 8px rgba(0,0,0,0.8);
         }
-
         .map-label:active {
             transform: translate(-50%, -50%) scale(1.05);
             border-color: #fff;
@@ -199,7 +175,61 @@
             box-shadow: 0 0 15px rgba(76, 175, 80, 0.6);
         }
 
-        /* 坐标定位 */
+        /* ===== 新增：交互图标 ===== */
+        .interact-icon {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            z-index: 20;
+            transform: translate(-50%, -50%);
+            transition: transform 0.15s ease;
+            border-radius: 4px;
+            background-size: cover;
+            background-position: center;
+            background-color: rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        .interact-icon:hover {
+            transform: translate(-50%, -50%) scale(1.15);
+            border-color: #4ade80;
+        }
+        .interact-icon:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        /* ===== 倒计时显示（吸附在图标右侧） ===== */
+        .countdown-display {
+            position: absolute;
+            left: calc(100% + 8px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0,0,0,0.85);
+            color: #4ade80;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            border: 1px solid #4ade80;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.2);
+            letter-spacing: 0.5px;
+            pointer-events: none;
+            min-width: 70px;
+            text-align: center;
+        }
+        .countdown-display.warning {
+            color: #ff6b6b;
+            border-color: #ff6b6b;
+            animation: pulse-warning 1s ease-in-out infinite;
+        }
+        @keyframes pulse-warning {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 坐标定位（原有标记） */
         .s1 { top: 14.70%; left: 10.26%; }
         .s2 { top: 6.25%;  left: 43.60%; }
         .s3 { top: 5.09%;  left: 80.56%; }
@@ -208,22 +238,26 @@
         .s6 { top: 81.50%; left: 36.27%; }
         .s7 { top: 37.52%; left: 10.73%; }
         .s8 { top: 19.79%; left: 66.05%; }
+
+        /* ===== 新增图标坐标（像素转百分比需根据图片实际尺寸，这里先写死px定位） ===== */
+        /* 使用像素定位更精确，但需确保父容器是相对定位且图片不缩放时生效 */
+        .icon-lz { top: 838px; left: 730px; }
+        .icon-db { top: 1106px; left: 1018px; }
+        .icon-fs { top: 1326px; left: 478px; }
     </style>
 </head>
 <body>
 
-    <!-- 左侧边栏 -->
+    <!-- 左侧边栏 (不变) -->
     <div id="sidebar">
         <div class="sidebar-header">
             <h2><span class="title-green">▲ 三角洲行动</span><span class="title-white">地图工具</span></h2>
         </div>
         <div class="sidebar-content">
-            <!-- 折叠菜单按钮 -->
             <button class="collapse-btn" id="collapseToggle">
                 <span>地图切换</span>
                 <span class="collapse-icon">▶</span>
             </button>
-            <!-- 列表容器（默认收起） -->
             <div class="map-list-wrapper" id="mapListWrapper">
                 <ul class="map-list" id="mapList">
                     <li><a href="javascript:void(0);" class="map-btn active" data-map="航天基地">航天基地</a></li>
@@ -241,7 +275,8 @@
     <div id="map-area">
         <div class="map-wrapper" id="mapContainer">
             <img id="mapImage" src="map.png" alt="地图">
-            <!-- 地图上的标记点 -->
+
+            <!-- 原有8个标记点 -->
             <div class="map-label s1 active">出生点：有</div>
             <div class="map-label s2">出生点：无</div>
             <div class="map-label s3">出生点：无</div>
@@ -250,11 +285,30 @@
             <div class="map-label s6">出生点：无</div>
             <div class="map-label s7">出生点：无</div>
             <div class="map-label s8 active">出生点：有</div>
+
+            <!-- ===== 新增3个交互图标 ===== -->
+            <!-- 1. lz (730, 838) 倒计时5分钟 -->
+            <div class="interact-icon icon-lz" id="iconLz" style="background-image: url('icon/lz.png');">
+                <div class="countdown-display" id="cdLz">--:--</div>
+            </div>
+
+            <!-- 2. db (1018, 1106) 无倒计时，点击切换 undb -->
+            <div class="interact-icon icon-db" id="iconDb" style="background-image: url('icon/db.png');">
+                <!-- 无倒计时，不显示 -->
+            </div>
+
+            <!-- 3. fs (478, 1326) 倒计时12分钟，再点变5分钟 -->
+            <div class="interact-icon icon-fs" id="iconFs" style="background-image: url('icon/fs.png');">
+                <div class="countdown-display" id="cdFs">--:--</div>
+            </div>
+
         </div>
     </div>
 
     <script>
-        // 1. 地图标记点点击切换逻辑
+        // ============================================================
+        // 1. 原有逻辑：标记点点击切换 + 折叠菜单 + 地图切换（保留）
+        // ============================================================
         document.querySelectorAll('.map-label').forEach(label => {
             label.addEventListener('click', function() {
                 this.classList.toggle('active');
@@ -262,24 +316,178 @@
             });
         });
 
-        // 2. 折叠菜单点击逻辑
         const toggleBtn = document.getElementById('collapseToggle');
         const listWrapper = document.getElementById('mapListWrapper');
-
         toggleBtn.addEventListener('click', function() {
             this.classList.toggle('open');
             listWrapper.classList.toggle('open');
         });
 
-        // 3. 地图切换高亮逻辑（后续可改为真实的 href 跳转）
         document.querySelectorAll('.map-btn').forEach(btn => {
             btn.addEventListener('click', function(e) {
-                e.preventDefault(); // 阻止假链接跳转
+                e.preventDefault();
                 document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
                 console.log(`切换地图为：${this.getAttribute('data-map')}`);
+                // TODO: 后续接入地图数据切换
             });
         });
+
+        // ============================================================
+        // 2. 新增交互图标 + 倒计时逻辑
+        // ============================================================
+
+        // --- 工具：时间格式化 MM:SS ---
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // --- 通用倒计时管理器 ---
+        class Countdown {
+            constructor(displayEl, duration, onEnd) {
+                this.displayEl = displayEl;
+                this.duration = duration;        // 总秒数
+                this.remaining = duration;
+                this.timer = null;
+                this.isRunning = false;
+                this.onEnd = onEnd || (() => {});
+            }
+
+            start() {
+                if (this.isRunning) return;
+                this.isRunning = true;
+                this.remaining = this.duration;
+                this.updateDisplay();
+                this.timer = setInterval(() => {
+                    this.remaining--;
+                    this.updateDisplay();
+                    if (this.remaining <= 0) {
+                        this.stop();
+                        this.displayEl.textContent = '00:00';
+                        this.displayEl.classList.add('warning');
+                        if (this.onEnd) this.onEnd();
+                    }
+                }, 1000);
+            }
+
+            stop() {
+                if (this.timer) {
+                    clearInterval(this.timer);
+                    this.timer = null;
+                }
+                this.isRunning = false;
+            }
+
+            reset(newDuration) {
+                this.stop();
+                if (newDuration !== undefined) this.duration = newDuration;
+                this.remaining = this.duration;
+                this.displayEl.classList.remove('warning');
+                this.updateDisplay();
+            }
+
+            updateDisplay() {
+                if (this.displayEl) {
+                    this.displayEl.textContent = formatTime(this.remaining);
+                }
+            }
+
+            getRemaining() {
+                return this.remaining;
+            }
+        }
+
+        // --- 获取DOM元素 ---
+        const iconLz = document.getElementById('iconLz');
+        const iconDb = document.getElementById('iconDb');
+        const iconFs = document.getElementById('iconFs');
+        const cdLz = document.getElementById('cdLz');
+        const cdFs = document.getElementById('cdFs');
+
+        // --- 1. LZ: 倒计时5分钟，点击触发/重置 ---
+        const countdownLz = new Countdown(cdLz, 300, () => {
+            // 倒计时结束额外动作（可选）
+            console.log('LZ 倒计时结束');
+        });
+
+        iconLz.addEventListener('click', function(e) {
+            e.stopPropagation();
+            // 如果正在运行，重置为5分钟重新开始
+            if (countdownLz.isRunning) {
+                countdownLz.reset(300);
+                countdownLz.start();
+            } else {
+                countdownLz.reset(300);
+                countdownLz.start();
+            }
+        });
+
+        // --- 2. DB: 无倒计时，点击切换图片 db.png <-> undb.png ---
+        let dbState = 'db'; // 'db' 或 'undb'
+        iconDb.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (dbState === 'db') {
+                this.style.backgroundImage = "url('icon/undb.png')";
+                dbState = 'undb';
+            } else {
+                this.style.backgroundImage = "url('icon/db.png')";
+                dbState = 'db';
+            }
+        });
+
+        // --- 3. FS: 倒计时12分钟，点击变5分钟，再次点击变12分钟 ---
+        // 状态机: 'idle' -> 'running12' -> 'running5' -> 'idle' (循环)
+        let fsPhase = 'idle'; // 'idle' | 'running12' | 'running5'
+        const countdownFs = new Countdown(cdFs, 720, () => {
+            // 12分钟倒计时结束 → 自动切换到5分钟模式（但需要用户点击才触发？需求是"再次点击倒计时5分钟"）
+            // 所以我们让它结束后处于空闲状态，等待用户点击
+            fsPhase = 'idle';
+            cdFs.textContent = '--:--';
+            cdFs.classList.remove('warning');
+            console.log('FS 12分钟结束，等待点击进入5分钟');
+        });
+
+        // 额外监听5分钟结束
+        const countdownFs5 = new Countdown(cdFs, 300, () => {
+            fsPhase = 'idle';
+            cdFs.textContent = '--:--';
+            cdFs.classList.remove('warning');
+            console.log('FS 5分钟结束');
+        });
+
+        iconFs.addEventListener('click', function(e) {
+            e.stopPropagation();
+
+            if (fsPhase === 'idle') {
+                // 首次点击 → 12分钟
+                countdownFs.reset(720);
+                countdownFs.start();
+                fsPhase = 'running12';
+                cdFs.classList.remove('warning');
+            } else if (fsPhase === 'running12') {
+                // 点击 → 切换到5分钟
+                countdownFs.stop();
+                countdownFs5.reset(300);
+                countdownFs5.start();
+                fsPhase = 'running5';
+                cdFs.classList.remove('warning');
+            } else if (fsPhase === 'running5') {
+                // 点击 → 切换到12分钟
+                countdownFs5.stop();
+                countdownFs.reset(720);
+                countdownFs.start();
+                fsPhase = 'running12';
+                cdFs.classList.remove('warning');
+            }
+        });
+
+        // 初始化显示
+        cdLz.textContent = '05:00';
+        cdFs.textContent = '--:--';
+
+        console.log('✅ 所有交互图标已初始化');
     </script>
 </body>
 </html>
