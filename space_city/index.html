@@ -1,935 +1,298 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>三角洲行动地图工具</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            background-color: #1a1a1a;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #ccc;
-            display: flex;
-            height: 100vh;
-            width: 100vw;
-            overflow: hidden;
-        }
-
-        #sidebar {
-            width: 360px;
-            min-width: 320px;
-            max-width: 45vw;
-            height: 100vh;
-            background-color: #1e1e1e;
-            border-right: 1px solid #333;
-            flex-shrink: 0;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-
-        .sidebar-header {
-            padding: 24px;
-            background-color: #222;
-            border-bottom: 1px solid #333;
-        }
-        .sidebar-header h2 {
-            font-size: 22px;
-            font-weight: 600;
-            margin: 0;
-        }
-        .title-green { color: #4ade80; }
-        .title-white { color: #ffffff; }
-
-        .sidebar-content {
-            padding: 20px 24px;
-            flex-grow: 1;
-        }
-
-        .collapse-btn {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            padding: 12px 4px;
-            background: transparent;
-            border: none;
-            color: #e0e0e0;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-        .collapse-btn:hover { color: #fff; }
-        .collapse-icon {
-            transition: transform 0.3s ease;
-            font-size: 12px;
-        }
-        .collapse-btn.open .collapse-icon { transform: rotate(90deg); }
-
-        .map-list-wrapper {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease-out;
-        }
-        .map-list-wrapper.open {
-            max-height: 500px;
-            transition: max-height 0.4s ease-in;
-        }
-
-        .map-list {
-            list-style: none;
-            padding: 0;
-            margin: 10px 0 0 0;
-        }
-        .map-list li { margin-bottom: 8px; }
-
-        .map-btn {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            padding: 10px 14px;
-            background-color: transparent;
-            border: 1px solid transparent;
-            border-radius: 6px;
-            color: #a0a0a0;
-            font-size: 15px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-        .map-btn:hover {
-            background-color: #2a2a2a;
-            color: #ccc;
-        }
-        .map-btn.active {
-            background-color: #333;
-            border: 1px solid #4ade80;
-            color: #ffffff;
-            box-shadow: inset 0 0 10px rgba(74, 222, 128, 0.05);
-        }
-        .map-btn.active::after {
-            content: '当前';
-            font-size: 12px;
-            color: #4ade80;
-            font-weight: bold;
-        }
-
-        #map-area {
-            flex-grow: 1;
-            background-color: #141414;
-            overflow: auto;
-            height: 100vh;
-            padding: 20px;
-        }
-
-        .map-wrapper {
-            position: relative;
-            display: inline-block;
-            max-width: 100%;
-        }
-
-        .map-wrapper img {
-            display: block;
-            width: auto;
-            height: auto;
-            max-width: 100%;
-        }
-
-        /* ===== 红色实心标签 ===== */
-        .map-label {
-            position: absolute;
-            padding: 4px 12px;
-            min-width: 60px;
-            min-height: 24px;
-            max-width: 90px;
-            background-color: #d32f2f;
-            border: 2px solid #ff5c5c;
-            border-radius: 6px;
-            color: #ffffff;
-            font-size: 13px;
-            font-weight: 600;
-            text-align: center;
-            line-height: 1.4;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            transform: translate(-50%, -50%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.8);
-        }
-        .map-label:active {
-            transform: translate(-50%, -50%) scale(1.05);
-            border-color: #fff;
-        }
-        .map-label.active {
-            background-color: #2e7d32;
-            border-color: #4caf50;
-            box-shadow: 0 0 15px rgba(76, 175, 80, 0.6);
-        }
-
-        /* ===== 交互图标 ===== */
-        .interact-icon {
-            position: absolute;
-            width: 32px;
-            height: 32px;
-            cursor: pointer;
-            z-index: 20;
-            transform: translate(-50%, -50%);
-            transition: transform 0.15s ease;
-            border-radius: 4px;
-            background-size: cover;
-            background-position: center;
-            background-color: rgba(0,0,0,0.3);
-            border: 2px solid rgba(255,255,255,0.2);
-        }
-        .interact-icon:hover {
-            transform: translate(-50%, -50%) scale(1.15);
-            border-color: #4ade80;
-        }
-        .interact-icon:active {
-            transform: translate(-50%, -50%) scale(0.95);
-        }
-
-        /* ===== 倒计时显示（吸附在图标右侧） ===== */
-        .countdown-display {
-            position: absolute;
-            left: calc(100% + 8px);
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(0,0,0,0.85);
-            color: #4ade80;
-            padding: 2px 10px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-            border: 1px solid #4ade80;
-            box-shadow: 0 0 12px rgba(74, 222, 128, 0.2);
-            letter-spacing: 0.5px;
-            pointer-events: none;
-            min-width: 70px;
-            text-align: center;
-        }
-        .countdown-display.warning {
-            color: #ff6b6b;
-            border-color: #ff6b6b;
-            animation: pulse-warning 1s ease-in-out infinite;
-        }
-        @keyframes pulse-warning {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        /* 原有标记坐标 */
-        .s1 { top: 14.70%; left: 10.26%; }
-        .s2 { top: 6.25%;  left: 43.60%; }
-        .s3 { top: 5.09%;  left: 80.56%; }
-        .s4 { top: 24.56%; left: 92.28%; }
-        .s5 { top: 45.97%; left: 77.47%; }
-        .s6 { top: 81.50%; left: 36.27%; }
-        .s7 { top: 37.52%; left: 10.73%; }
-        .s8 { top: 19.79%; left: 66.05%; }
-
-        /* 新增图标坐标（像素定位） */
-        .icon-lz { top: 838px; left: 730px; }
-        .icon-db { top: 1106px; left: 1018px; }
-        .icon-fs { top: 1326px; left: 478px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>三角洲行动地图工具</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; }
+    body {
+      display: flex; width: 100%; height: 100vh; height: 100dvh;
+      overflow: hidden; background: #1a1a1a; color: #ccc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #sidebar {
+      display: flex; flex: 0 0 360px; flex-direction: column;
+      width: 360px; min-width: 280px; max-width: 45vw; height: 100%;
+      overflow-y: auto; background: #1e1e1e; border-right: 1px solid #333; z-index: 10;
+    }
+    .sidebar-header { padding: 24px; background: #222; border-bottom: 1px solid #333; }
+    .sidebar-header h2 { font-size: 22px; font-weight: 600; }
+    .title-green { color: #4ade80; }
+    .title-white { color: #fff; }
+    .sidebar-content { flex: 1; padding: 20px 24px; }
+    .collapse-btn {
+      display: flex; justify-content: space-between; align-items: center; width: 100%;
+      padding: 12px 4px; border: 0; background: transparent; color: #e0e0e0;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .collapse-btn:hover { color: #fff; }
+    .collapse-icon { display: inline-block; font-size: 12px; transition: transform .3s; }
+    .collapse-btn[aria-expanded="true"] .collapse-icon { transform: rotate(90deg); }
+    .map-list-wrapper { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+    .map-list-wrapper.open { max-height: 500px; }
+    .map-list { list-style: none; margin-top: 10px; }
+    .map-list li { margin-bottom: 8px; }
+    .map-btn {
+      display: flex; justify-content: space-between; align-items: center; width: 100%;
+      padding: 10px 14px; border: 1px solid transparent; border-radius: 6px;
+      background: transparent; color: #a0a0a0; font-size: 15px; text-align: left;
+      text-decoration: none; cursor: pointer; transition: background .2s, color .2s;
+    }
+    .map-btn:hover { background: #2a2a2a; color: #ccc; }
+    .map-btn.active { border-color: #4ade80; background: #333; color: #fff; }
+    .map-btn.active::after { content: '当前'; color: #4ade80; font-size: 12px; font-weight: 700; }
+    #map-area { flex: 1 1 auto; min-width: 0; height: 100%; overflow: auto; padding: 20px; background: #141414; }
+    .map-wrapper { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    .map-wrapper img { display: block; width: auto; height: auto; max-width: 100%; }
+    .map-label {
+      position: absolute; display: flex; justify-content: center; align-items: center;
+      min-width: 60px; min-height: 24px; max-width: 90px; padding: 4px 12px;
+      transform: translate(-50%, -50%); border: 2px solid #ff5c5c; border-radius: 6px;
+      background: #d32f2f; color: #fff; font-size: 13px; font-weight: 600;
+      line-height: 1.4; white-space: nowrap; text-align: center; cursor: pointer;
+      box-shadow: 0 2px 8px #000c; z-index: 10;
+    }
+    .map-label:active { transform: translate(-50%, -50%) scale(1.05); border-color: #fff; }
+    .map-label.active { border-color: #4caf50; background: #2e7d32; box-shadow: 0 0 15px #4caf5099; }
+    .interact-icon {
+      position: absolute; width: 32px; height: 32px; transform: translate(-50%, -50%);
+      border: 2px solid #ffffff33; border-radius: 4px; background-color: #0005;
+      background-position: center; background-size: cover; cursor: pointer; z-index: 20;
+      transition: transform .15s, border-color .15s;
+    }
+    .interact-icon:hover { transform: translate(-50%, -50%) scale(1.15); border-color: #4ade80; }
+    .interact-icon:active { transform: translate(-50%, -50%) scale(.95); }
+    .countdown-display {
+      position: absolute; top: 50%; left: calc(100% + 8px); transform: translateY(-50%);
+      min-width: 70px; padding: 2px 10px; border: 1px solid #4ade80; border-radius: 4px;
+      background: #000d; color: #4ade80; font-size: 14px; font-weight: 600;
+      font-variant-numeric: tabular-nums; letter-spacing: .5px; text-align: center;
+      white-space: nowrap; pointer-events: none; box-shadow: 0 0 12px #4ade8033;
+    }
+    .countdown-display.warning { border-color: #ff6b6b; color: #ff6b6b; animation: pulse-warning 1s ease-in-out infinite; }
+    @keyframes pulse-warning { 50% { opacity: .5; } }
+    .s1 { top: 14.70%; left: 10.26%; }
+    .s2 { top: 6.25%; left: 43.60%; }
+    .s3 { top: 5.09%; left: 80.56%; }
+    .s4 { top: 24.56%; left: 92.28%; }
+    .s5 { top: 45.97%; left: 77.47%; }
+    .s6 { top: 81.50%; left: 36.27%; }
+    .s7 { top: 37.52%; left: 10.73%; }
+    .s8 { top: 19.79%; left: 66.05%; }
+    @media (max-width: 700px) {
+      #sidebar { flex-basis: 150px; width: 150px; min-width: 130px; max-width: 42vw; }
+      .sidebar-header { padding: 16px 10px; }
+      .sidebar-header h2 { font-size: 16px; }
+      .sidebar-content { padding: 12px 10px; }
+      #map-area { padding: 10px; }
+      .map-label { min-width: 48px; max-width: 76px; padding: 3px 6px; font-size: 11px; }
+      .interact-icon { width: 28px; height: 28px; }
+      .countdown-display { left: calc(100% + 4px); min-width: 58px; padding: 2px 5px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
 <body>
-
-    <!-- 左侧边栏 -->
-    <div id="sidebar">
-        <div class="sidebar-header">
-            <h2><span class="title-green">▲ 三角洲行动</span><span class="title-white">地图工具</span></h2>
-        </div>
-        <div class="sidebar-content">
-            <button class="collapse-btn" id="collapseToggle">
-                <span>地图切换</span>
-                <span class="collapse-icon">▶</span>
-            </button>
-            <div class="map-list-wrapper" id="mapListWrapper">
-                <ul class="map-list" id="mapList">
-                    <li><a href="javascript:void(0);" class="map-btn active" data-map="航天基地">航天基地</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="巴克什">巴克什</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="潮汐监狱">潮汐监狱</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="AZ3">AZ3</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="长弓溪谷">长弓溪谷</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="零号大坝">零号大坝</a></li>
-                </ul>
-            </div>
-        </div>
+  <aside id="sidebar">
+    <header class="sidebar-header"><h2><span class="title-green">▲ 三角洲行动</span><span class="title-white">地图工具</span></h2></header>
+    <div class="sidebar-content">
+      <button class="collapse-btn" id="collapseToggle" type="button" aria-expanded="false" aria-controls="mapListWrapper">
+        <span>地图切换</span><span class="collapse-icon" aria-hidden="true">▶</span>
+      </button>
+      <div class="map-list-wrapper" id="mapListWrapper">
+        <ul class="map-list" id="mapList">
+          <li><button type="button" class="map-btn active" data-map="航天基地" aria-pressed="true">航天基地</button></li>
+          <li><button type="button" class="map-btn" data-map="巴克什" aria-pressed="false">巴克什</button></li>
+          <li><button type="button" class="map-btn" data-map="潮汐监狱" aria-pressed="false">潮汐监狱</button></li>
+          <li><button type="button" class="map-btn" data-map="AZ3" aria-pressed="false">AZ3</button></li>
+          <li><button type="button" class="map-btn" data-map="长弓溪谷" aria-pressed="false">长弓溪谷</button></li>
+          <li><button type="button" class="map-btn" data-map="零号大坝" aria-pressed="false">零号大坝</button></li>
+        </ul>
+      </div>
     </div>
+  </aside>
 
-    <!-- 右侧地图区域 -->
-    <div id="map-area">
-        <div class="map-wrapper" id="mapContainer">
-            <img id="mapImage" src="map.png" alt="地图">
+  <main id="map-area">
+    <div class="map-wrapper" id="mapContainer">
+      <img id="mapImage" src="map.png" alt="三角洲行动地图">
+      <button type="button" class="map-label s1 active" aria-pressed="true">出生点：有</button>
+      <button type="button" class="map-label s2" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s3" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s4" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s5" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s6" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s7" aria-pressed="false">出生点：无</button>
+      <button type="button" class="map-label s8 active" aria-pressed="true">出生点：有</button>
 
-            <!-- 原有8个标记点 -->
-            <div class="map-label s1 active">出生点：有</div>
-            <div class="map-label s2">出生点：无</div>
-            <div class="map-label s3">出生点：无</div>
-            <div class="map-label s4">出生点：无</div>
-            <div class="map-label s5">出生点：无</div>
-            <div class="map-label s6">出生点：无</div>
-            <div class="map-label s7">出生点：无</div>
-            <div class="map-label s8 active">出生点：有</div>
-
-            <!-- ===== 3个交互图标（路径：上级目录的 icon 文件夹） ===== -->
-            <!-- 1. LZ (730, 838) 倒计时5分钟 -->
-            <div class="interact-icon icon-lz" id="iconLz" style="background-image: url('../icon/lz.png');">
-                <div class="countdown-display" id="cdLz">--:--</div>
-            </div>
-
-            <!-- 2. DB (1018, 1106) 无倒计时，点击切换 undb -->
-            <div class="interact-icon icon-db" id="iconDb" style="background-image: url('../icon/db.png');">
-            </div>
-
-            <!-- 3. FS (478, 1326) 倒计时12分钟，再点变5分钟 -->
-            <div class="interact-icon icon-fs" id="iconFs" style="background-image: url('../icon/fs.png');">
-                <div class="countdown-display" id="cdFs">--:--</div>
-            </div>
-
-        </div>
+      <button type="button" class="interact-icon" id="iconLz" data-x="730" data-y="838" aria-label="LZ，点击重置五分钟倒计时" style="background-image:url('icon/lz.png')">
+        <span class="countdown-display" id="cdLz">05:00</span>
+      </button>
+      <button type="button" class="interact-icon" id="iconDb" data-x="1018" data-y="1106" aria-label="切换 DB 状态" style="background-image:url('icon/db.png')"></button>
+      <button type="button" class="interact-icon" id="iconFs" data-x="478" data-y="1326" aria-label="切换 FS 倒计时" style="background-image:url('icon/fs.png')">
+        <span class="countdown-display" id="cdFs">--:--</span>
+      </button>
     </div>
+  </main>
 
-    <script>
-        // ============================================================
-        // 1. 原有逻辑：标记点点击切换 + 折叠菜单 + 地图切换
-        // ============================================================
-        document.querySelectorAll('.map-label').forEach(label => {
-            label.addEventListener('click', function() {
-                this.classList.toggle('active');
-                this.textContent = this.classList.contains('active') ? '出生点：有' : '出生点：无';
-            });
+  <script>
+    'use strict';
+
+    // 出生点状态
+    document.querySelectorAll('.map-label').forEach((label) => {
+      label.addEventListener('click', () => {
+        const active = label.classList.toggle('active');
+        label.textContent = active ? '出生点：有' : '出生点：无';
+        label.setAttribute('aria-pressed', String(active));
+      });
+    });
+
+    // 地图菜单展开/收起。当前只切换选中状态；实际换图需要对应地图图片文件。
+    const toggleBtn = document.getElementById('collapseToggle');
+    const listWrapper = document.getElementById('mapListWrapper');
+    toggleBtn.addEventListener('click', () => {
+      const expanded = toggleBtn.getAttribute('aria-expanded') !== 'true';
+      toggleBtn.setAttribute('aria-expanded', String(expanded));
+      listWrapper.classList.toggle('open', expanded);
+    });
+
+    document.querySelectorAll('.map-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.map-btn').forEach((item) => {
+          const selected = item === btn;
+          item.classList.toggle('active', selected);
+          item.setAttribute('aria-pressed', String(selected));
         });
+        console.info(`已选择地图：${btn.dataset.map}。若要实际切换地图，请配置对应图片文件。`);
+      });
+    });
 
-        const toggleBtn = document.getElementById('collapseToggle');
-        const listWrapper = document.getElementById('mapListWrapper');
-        toggleBtn.addEventListener('click', function() {
-            this.classList.toggle('open');
-            listWrapper.classList.toggle('open');
-        });
+    function formatTime(seconds) {
+      const safeSeconds = Math.max(0, Math.floor(seconds));
+      const minutes = Math.floor(safeSeconds / 60);
+      const remainder = safeSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+    }
 
-        document.querySelectorAll('.map-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                console.log(`切换地图为：${this.getAttribute('data-map')}`);
-            });
-        });
-
-        // ============================================================
-        // 2. 交互图标 + 倒计时逻辑
-        // ============================================================
-
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = seconds % 60;
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    class Countdown {
+      constructor(displayEl, duration, onEnd = () => {}) {
+        this.displayEl = displayEl;
+        this.duration = duration;
+        this.remaining = duration;
+        this.timer = null;
+        this.endAt = 0;
+        this.onEnd = onEnd;
+      }
+      get isRunning() { return this.timer !== null; }
+      start() {
+        if (this.isRunning || !this.displayEl) return;
+        this.remaining = this.duration;
+        this.endAt = Date.now() + this.remaining * 1000;
+        this.displayEl.classList.remove('warning');
+        this.updateDisplay();
+        this.timer = window.setInterval(() => {
+          this.remaining = Math.max(0, Math.ceil((this.endAt - Date.now()) / 1000));
+          this.updateDisplay();
+          if (this.remaining <= 0) {
+            this.stop();
+            this.displayEl.textContent = '00:00';
+            this.displayEl.classList.add('warning');
+            this.onEnd();
+          }
+        }, 250);
+      }
+      stop() {
+        if (this.timer !== null) {
+          window.clearInterval(this.timer);
+          this.timer = null;
         }
+      }
+      reset(newDuration = this.duration) {
+        this.stop();
+        this.duration = newDuration;
+        this.remaining = newDuration;
+        this.displayEl?.classList.remove('warning');
+        this.updateDisplay();
+      }
+      updateDisplay() {
+        if (this.displayEl) this.displayEl.textContent = formatTime(this.remaining);
+      }
+    }
 
-        class Countdown {
-            constructor(displayEl, duration, onEnd) {
-                this.displayEl = displayEl;
-                this.duration = duration;
-                this.remaining = duration;
-                this.timer = null;
-                this.isRunning = false;
-                this.onEnd = onEnd || (() => {});
-            }
+    const iconLz = document.getElementById('iconLz');
+    const iconDb = document.getElementById('iconDb');
+    const iconFs = document.getElementById('iconFs');
+    const cdLz = document.getElementById('cdLz');
+    const cdFs = document.getElementById('cdFs');
 
-            start() {
-                if (this.isRunning) return;
-                this.isRunning = true;
-                this.remaining = this.duration;
-                this.updateDisplay();
-                this.timer = setInterval(() => {
-                    this.remaining--;
-                    this.updateDisplay();
-                    if (this.remaining <= 0) {
-                        this.stop();
-                        this.displayEl.textContent = '00:00';
-                        this.displayEl.classList.add('warning');
-                        if (this.onEnd) this.onEnd();
-                    }
-                }, 1000);
-            }
+    const countdownLz = new Countdown(cdLz, 300, () => console.info('LZ 倒计时结束'));
+    iconLz.addEventListener('click', (event) => {
+      event.stopPropagation();
+      countdownLz.reset(300);
+      countdownLz.start();
+    });
 
-            stop() {
-                if (this.timer) {
-                    clearInterval(this.timer);
-                    this.timer = null;
-                }
-                this.isRunning = false;
-            }
+    let dbState = 'db';
+    iconDb.addEventListener('click', (event) => {
+      event.stopPropagation();
+      dbState = dbState === 'db' ? 'undb' : 'db';
+      iconDb.style.backgroundImage = `url('icon/${dbState}.png')`;
+      iconDb.setAttribute('aria-label', `当前状态：${dbState}，点击切换`);
+    });
 
-            reset(newDuration) {
-                this.stop();
-                if (newDuration !== undefined) this.duration = newDuration;
-                this.remaining = this.duration;
-                this.displayEl.classList.remove('warning');
-                this.updateDisplay();
-            }
+    let fsPhase = 'idle';
+    const countdownFs5 = new Countdown(cdFs, 300, () => {
+      fsPhase = 'idle';
+      cdFs.textContent = '--:--';
+      cdFs.classList.remove('warning');
+      console.info('FS 五分钟倒计时结束');
+    });
+    const countdownFs12 = new Countdown(cdFs, 720, () => {
+      fsPhase = 'idle';
+      cdFs.textContent = '--:--';
+      cdFs.classList.remove('warning');
+      console.info('FS 十二分钟倒计时结束');
+    });
 
-            updateDisplay() {
-                if (this.displayEl) {
-                    this.displayEl.textContent = formatTime(this.remaining);
-                }
-            }
+    iconFs.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (fsPhase === 'idle' || fsPhase === 'running5') {
+        countdownFs5.stop();
+        countdownFs12.reset(720);
+        countdownFs12.start();
+        fsPhase = 'running12';
+      } else {
+        countdownFs12.stop();
+        countdownFs5.reset(300);
+        countdownFs5.start();
+        fsPhase = 'running5';
+      }
+      cdFs.classList.remove('warning');
+    });
 
-            getRemaining() {
-                return this.remaining;
-            }
-        }
+    // 图标坐标以原地图图片的像素为基准，随图片缩放同步换算为百分比。
+    const mapImage = document.getElementById('mapImage');
+    const mapContainer = document.getElementById('mapContainer');
+    function positionMapIcons() {
+      if (!mapImage.naturalWidth || !mapImage.naturalHeight) return;
+      mapContainer.querySelectorAll('.interact-icon').forEach((icon) => {
+        const x = Number(icon.dataset.x);
+        const y = Number(icon.dataset.y);
+        icon.style.left = `${(x / mapImage.naturalWidth) * 100}%`;
+        icon.style.top = `${(y / mapImage.naturalHeight) * 100}%`;
+      });
+    }
+    if (mapImage.complete) positionMapIcons();
+    mapImage.addEventListener('load', positionMapIcons);
+    window.addEventListener('resize', positionMapIcons);
 
-        const iconLz = document.getElementById('iconLz');
-        const iconDb = document.getElementById('iconDb');
-        const iconFs = document.getElementById('iconFs');
-        const cdLz = document.getElementById('cdLz');
-        const cdFs = document.getElementById('cdFs');
-
-        // --- LZ: 倒计时5分钟，点击触发/重置 ---
-        const countdownLz = new Countdown(cdLz, 300, () => {
-            console.log('LZ 倒计时结束');
-        });
-
-        iconLz.addEventListener('click', function(e) {
-            e.stopPropagation();
-            if (countdownLz.isRunning) {
-                countdownLz.reset(300);
-                countdownLz.start();
-            } else {
-                countdownLz.reset(300);
-                countdownLz.start();
-            }
-        });
-
-        // --- DB: 无倒计时，点击切换图片 db.png <-> undb.png ---
-        let dbState = 'db';
-        iconDb.addEventListener('click', function(e) {
-            e.stopPropagation();
-            if (dbState === 'db') {
-                this.style.backgroundImage = "url('../icon/undb.png')";
-                dbState = 'undb';
-            } else {
-                this.style.backgroundImage = "url('../icon/db.png')";
-                dbState = 'db';
-            }
-        });
-
-        // --- FS: 空闲→12分钟→点击→5分钟→点击→12分钟… ---
-        let fsPhase = 'idle';
-        const countdownFs = new Countdown(cdFs, 720, () => {
-            fsPhase = 'idle';
-            cdFs.textContent = '--:--';
-            cdFs.classList.remove('warning');
-            console.log('FS 12分钟结束');
-        });
-
-        const countdownFs5 = new Countdown(cdFs, 300, () => {
-            fsPhase = 'idle';
-            cdFs.textContent = '--:--';
-            cdFs.classList.remove('warning');
-            console.log('FS 5分钟结束');
-        });
-
-        iconFs.addEventListener('click', function(e) {
-            e.stopPropagation();
-
-            if (fsPhase === 'idle') {
-                countdownFs.reset(720);
-                countdownFs.start();
-                fsPhase = 'running12';
-                cdFs.classList.remove('warning');
-            } else if (fsPhase === 'running12') {
-                countdownFs.stop();
-                countdownFs5.reset(300);
-                countdownFs5.start();
-                fsPhase = 'running5';
-                cdFs.classList.remove('warning');
-            } else if (fsPhase === 'running5') {
-                countdownFs5.stop();
-                countdownFs.reset(720);
-                countdownFs.start();
-                fsPhase = 'running12';
-                cdFs.classList.remove('warning');
-            }
-        });
-
-        // 初始化显示
-        cdLz.textContent = '05:00';
-        cdFs.textContent = '--:--';
-
-        console.log('✅ 所有交互已初始化');
-        console.log('📁 图标路径: ../icon/');
-    </script>
-</body>
-</html>            border-bottom: 1px solid #333;
-        }
-        .sidebar-header h2 {
-            font-size: 22px;
-            font-weight: 600;
-            margin: 0;
-        }
-        .title-green { color: #4ade80; }
-        .title-white { color: #ffffff; }
-
-        .sidebar-content {
-            padding: 20px 24px;
-            flex-grow: 1;
-        }
-
-        .collapse-btn {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            padding: 12px 4px;
-            background: transparent;
-            border: none;
-            color: #e0e0e0;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-        .collapse-btn:hover { color: #fff; }
-        .collapse-icon {
-            transition: transform 0.3s ease;
-            font-size: 12px;
-        }
-        .collapse-btn.open .collapse-icon { transform: rotate(90deg); }
-
-        .map-list-wrapper {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.3s ease-out;
-        }
-        .map-list-wrapper.open {
-            max-height: 500px;
-            transition: max-height 0.4s ease-in;
-        }
-
-        .map-list {
-            list-style: none;
-            padding: 0;
-            margin: 10px 0 0 0;
-        }
-        .map-list li { margin-bottom: 8px; }
-
-        .map-btn {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            padding: 10px 14px;
-            background-color: transparent;
-            border: 1px solid transparent;
-            border-radius: 6px;
-            color: #a0a0a0;
-            font-size: 15px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-decoration: none;
-        }
-        .map-btn:hover {
-            background-color: #2a2a2a;
-            color: #ccc;
-        }
-        .map-btn.active {
-            background-color: #333;
-            border: 1px solid #4ade80;
-            color: #ffffff;
-            box-shadow: inset 0 0 10px rgba(74, 222, 128, 0.05);
-        }
-        .map-btn.active::after {
-            content: '当前';
-            font-size: 12px;
-            color: #4ade80;
-            font-weight: bold;
-        }
-
-        #map-area {
-            flex-grow: 1;
-            background-color: #141414;
-            overflow: auto;
-            height: 100vh;
-            padding: 20px;
-        }
-
-        .map-wrapper {
-            position: relative;
-            display: inline-block;
-            max-width: 100%;
-        }
-
-        .map-wrapper img {
-            display: block;
-            width: auto;
-            height: auto;
-            max-width: 100%;
-        }
-
-        /* ===== 红色实心标签 ===== */
-        .map-label {
-            position: absolute;
-            padding: 4px 12px;
-            min-width: 60px;
-            min-height: 24px;
-            max-width: 90px;
-            background-color: #d32f2f;
-            border: 2px solid #ff5c5c;
-            border-radius: 6px;
-            color: #ffffff;
-            font-size: 13px;
-            font-weight: 600;
-            text-align: center;
-            line-height: 1.4;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            transform: translate(-50%, -50%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.8);
-        }
-        .map-label:active {
-            transform: translate(-50%, -50%) scale(1.05);
-            border-color: #fff;
-        }
-        .map-label.active {
-            background-color: #2e7d32;
-            border-color: #4caf50;
-            box-shadow: 0 0 15px rgba(76, 175, 80, 0.6);
-        }
-
-        /* ===== 新增：交互图标 ===== */
-        .interact-icon {
-            position: absolute;
-            width: 32px;
-            height: 32px;
-            cursor: pointer;
-            z-index: 20;
-            transform: translate(-50%, -50%);
-            transition: transform 0.15s ease;
-            border-radius: 4px;
-            background-size: cover;
-            background-position: center;
-            background-color: rgba(0,0,0,0.3);
-            border: 2px solid rgba(255,255,255,0.2);
-        }
-        .interact-icon:hover {
-            transform: translate(-50%, -50%) scale(1.15);
-            border-color: #4ade80;
-        }
-        .interact-icon:active {
-            transform: translate(-50%, -50%) scale(0.95);
-        }
-
-        /* ===== 倒计时显示（吸附在图标右侧） ===== */
-        .countdown-display {
-            position: absolute;
-            left: calc(100% + 8px);
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(0,0,0,0.85);
-            color: #4ade80;
-            padding: 2px 10px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-            border: 1px solid #4ade80;
-            box-shadow: 0 0 12px rgba(74, 222, 128, 0.2);
-            letter-spacing: 0.5px;
-            pointer-events: none;
-            min-width: 70px;
-            text-align: center;
-        }
-        .countdown-display.warning {
-            color: #ff6b6b;
-            border-color: #ff6b6b;
-            animation: pulse-warning 1s ease-in-out infinite;
-        }
-        @keyframes pulse-warning {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        /* 坐标定位（原有标记） */
-        .s1 { top: 14.70%; left: 10.26%; }
-        .s2 { top: 6.25%;  left: 43.60%; }
-        .s3 { top: 5.09%;  left: 80.56%; }
-        .s4 { top: 24.56%; left: 92.28%; }
-        .s5 { top: 45.97%; left: 77.47%; }
-        .s6 { top: 81.50%; left: 36.27%; }
-        .s7 { top: 37.52%; left: 10.73%; }
-        .s8 { top: 19.79%; left: 66.05%; }
-
-        /* ===== 新增图标坐标（像素转百分比需根据图片实际尺寸，这里先写死px定位） ===== */
-        /* 使用像素定位更精确，但需确保父容器是相对定位且图片不缩放时生效 */
-        .icon-lz { top: 838px; left: 730px; }
-        .icon-db { top: 1106px; left: 1018px; }
-        .icon-fs { top: 1326px; left: 478px; }
-    </style>
-</head>
-<body>
-
-    <!-- 左侧边栏 (不变) -->
-    <div id="sidebar">
-        <div class="sidebar-header">
-            <h2><span class="title-green">▲ 三角洲行动</span><span class="title-white">地图工具</span></h2>
-        </div>
-        <div class="sidebar-content">
-            <button class="collapse-btn" id="collapseToggle">
-                <span>地图切换</span>
-                <span class="collapse-icon">▶</span>
-            </button>
-            <div class="map-list-wrapper" id="mapListWrapper">
-                <ul class="map-list" id="mapList">
-                    <li><a href="javascript:void(0);" class="map-btn active" data-map="航天基地">航天基地</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="巴克什">巴克什</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="潮汐监狱">潮汐监狱</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="AZ3">AZ3</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="长弓溪谷">长弓溪谷</a></li>
-                    <li><a href="javascript:void(0);" class="map-btn" data-map="零号大坝">零号大坝</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- 右侧地图区域 -->
-    <div id="map-area">
-        <div class="map-wrapper" id="mapContainer">
-            <img id="mapImage" src="map.png" alt="地图">
-
-            <!-- 原有8个标记点 -->
-            <div class="map-label s1 active">出生点：有</div>
-            <div class="map-label s2">出生点：无</div>
-            <div class="map-label s3">出生点：无</div>
-            <div class="map-label s4">出生点：无</div>
-            <div class="map-label s5">出生点：无</div>
-            <div class="map-label s6">出生点：无</div>
-            <div class="map-label s7">出生点：无</div>
-            <div class="map-label s8 active">出生点：有</div>
-
-            <!-- ===== 新增3个交互图标 ===== -->
-            <!-- 1. lz (730, 838) 倒计时5分钟 -->
-            <div class="interact-icon icon-lz" id="iconLz" style="background-image: url('icon/lz.png');">
-                <div class="countdown-display" id="cdLz">--:--</div>
-            </div>
-
-            <!-- 2. db (1018, 1106) 无倒计时，点击切换 undb -->
-            <div class="interact-icon icon-db" id="iconDb" style="background-image: url('icon/db.png');">
-                <!-- 无倒计时，不显示 -->
-            </div>
-
-            <!-- 3. fs (478, 1326) 倒计时12分钟，再点变5分钟 -->
-            <div class="interact-icon icon-fs" id="iconFs" style="background-image: url('icon/fs.png');">
-                <div class="countdown-display" id="cdFs">--:--</div>
-            </div>
-
-        </div>
-    </div>
-
-    <script>
-        // ============================================================
-        // 1. 原有逻辑：标记点点击切换 + 折叠菜单 + 地图切换（保留）
-        // ============================================================
-        document.querySelectorAll('.map-label').forEach(label => {
-            label.addEventListener('click', function() {
-                this.classList.toggle('active');
-                this.textContent = this.classList.contains('active') ? '出生点：有' : '出生点：无';
-            });
-        });
-
-        const toggleBtn = document.getElementById('collapseToggle');
-        const listWrapper = document.getElementById('mapListWrapper');
-        toggleBtn.addEventListener('click', function() {
-            this.classList.toggle('open');
-            listWrapper.classList.toggle('open');
-        });
-
-        document.querySelectorAll('.map-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                console.log(`切换地图为：${this.getAttribute('data-map')}`);
-                // TODO: 后续接入地图数据切换
-            });
-        });
-
-        // ============================================================
-        // 2. 新增交互图标 + 倒计时逻辑
-        // ============================================================
-
-        // --- 工具：时间格式化 MM:SS ---
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = seconds % 60;
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
-        // --- 通用倒计时管理器 ---
-        class Countdown {
-            constructor(displayEl, duration, onEnd) {
-                this.displayEl = displayEl;
-                this.duration = duration;        // 总秒数
-                this.remaining = duration;
-                this.timer = null;
-                this.isRunning = false;
-                this.onEnd = onEnd || (() => {});
-            }
-
-            start() {
-                if (this.isRunning) return;
-                this.isRunning = true;
-                this.remaining = this.duration;
-                this.updateDisplay();
-                this.timer = setInterval(() => {
-                    this.remaining--;
-                    this.updateDisplay();
-                    if (this.remaining <= 0) {
-                        this.stop();
-                        this.displayEl.textContent = '00:00';
-                        this.displayEl.classList.add('warning');
-                        if (this.onEnd) this.onEnd();
-                    }
-                }, 1000);
-            }
-
-            stop() {
-                if (this.timer) {
-                    clearInterval(this.timer);
-                    this.timer = null;
-                }
-                this.isRunning = false;
-            }
-
-            reset(newDuration) {
-                this.stop();
-                if (newDuration !== undefined) this.duration = newDuration;
-                this.remaining = this.duration;
-                this.displayEl.classList.remove('warning');
-                this.updateDisplay();
-            }
-
-            updateDisplay() {
-                if (this.displayEl) {
-                    this.displayEl.textContent = formatTime(this.remaining);
-                }
-            }
-
-            getRemaining() {
-                return this.remaining;
-            }
-        }
-
-        // --- 获取DOM元素 ---
-        const iconLz = document.getElementById('iconLz');
-        const iconDb = document.getElementById('iconDb');
-        const iconFs = document.getElementById('iconFs');
-        const cdLz = document.getElementById('cdLz');
-        const cdFs = document.getElementById('cdFs');
-
-        // --- 1. LZ: 倒计时5分钟，点击触发/重置 ---
-        const countdownLz = new Countdown(cdLz, 300, () => {
-            // 倒计时结束额外动作（可选）
-            console.log('LZ 倒计时结束');
-        });
-
-        iconLz.addEventListener('click', function(e) {
-            e.stopPropagation();
-            // 如果正在运行，重置为5分钟重新开始
-            if (countdownLz.isRunning) {
-                countdownLz.reset(300);
-                countdownLz.start();
-            } else {
-                countdownLz.reset(300);
-                countdownLz.start();
-            }
-        });
-
-        // --- 2. DB: 无倒计时，点击切换图片 db.png <-> undb.png ---
-        let dbState = 'db'; // 'db' 或 'undb'
-        iconDb.addEventListener('click', function(e) {
-            e.stopPropagation();
-            if (dbState === 'db') {
-                this.style.backgroundImage = "url('icon/undb.png')";
-                dbState = 'undb';
-            } else {
-                this.style.backgroundImage = "url('icon/db.png')";
-                dbState = 'db';
-            }
-        });
-
-        // --- 3. FS: 倒计时12分钟，点击变5分钟，再次点击变12分钟 ---
-        // 状态机: 'idle' -> 'running12' -> 'running5' -> 'idle' (循环)
-        let fsPhase = 'idle'; // 'idle' | 'running12' | 'running5'
-        const countdownFs = new Countdown(cdFs, 720, () => {
-            // 12分钟倒计时结束 → 自动切换到5分钟模式（但需要用户点击才触发？需求是"再次点击倒计时5分钟"）
-            // 所以我们让它结束后处于空闲状态，等待用户点击
-            fsPhase = 'idle';
-            cdFs.textContent = '--:--';
-            cdFs.classList.remove('warning');
-            console.log('FS 12分钟结束，等待点击进入5分钟');
-        });
-
-        // 额外监听5分钟结束
-        const countdownFs5 = new Countdown(cdFs, 300, () => {
-            fsPhase = 'idle';
-            cdFs.textContent = '--:--';
-            cdFs.classList.remove('warning');
-            console.log('FS 5分钟结束');
-        });
-
-        iconFs.addEventListener('click', function(e) {
-            e.stopPropagation();
-
-            if (fsPhase === 'idle') {
-                // 首次点击 → 12分钟
-                countdownFs.reset(720);
-                countdownFs.start();
-                fsPhase = 'running12';
-                cdFs.classList.remove('warning');
-            } else if (fsPhase === 'running12') {
-                // 点击 → 切换到5分钟
-                countdownFs.stop();
-                countdownFs5.reset(300);
-                countdownFs5.start();
-                fsPhase = 'running5';
-                cdFs.classList.remove('warning');
-            } else if (fsPhase === 'running5') {
-                // 点击 → 切换到12分钟
-                countdownFs5.stop();
-                countdownFs.reset(720);
-                countdownFs.start();
-                fsPhase = 'running12';
-                cdFs.classList.remove('warning');
-            }
-        });
-
-        // 初始化显示
-        cdLz.textContent = '05:00';
-        cdFs.textContent = '--:--';
-
-        console.log('✅ 所有交互图标已初始化');
-    </script>
+    mapImage.addEventListener('error', () => {
+      console.error('地图图片加载失败：请确认 map.png 与 index_fixed.html 位于同一目录。');
+    });
+  </script>
 </body>
 </html>
