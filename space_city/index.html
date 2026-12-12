@@ -65,6 +65,21 @@
     }
     .interact-icon:hover { transform: translate(-50%, -50%) scale(1.15); border-color: #4ade80; }
     .interact-icon:active { transform: translate(-50%, -50%) scale(.95); }
+    .pass-point-btn {
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+      min-width: 108px; min-height: 30px; padding: 5px 10px;
+      border: 2px solid #facc15; border-radius: 6px;
+      background: #eab308; color: #211b08; font-size: 13px; font-weight: 700;
+      line-height: 1.2; white-space: nowrap; text-align: center; cursor: pointer;
+      box-shadow: 0 2px 8px #000c; z-index: 15;
+      transition: transform .15s, background .15s, border-color .15s;
+    }
+    .pass-point-btn:hover { transform: translate(-50%, -50%) scale(1.08); }
+    .pass-point-btn:active { transform: translate(-50%, -50%) scale(.96); }
+    .pass-point-btn.active { border-color: #fb923c; background: #f97316; color: #fff; }
+    @media (max-width: 700px) {
+      .pass-point-btn { min-width: 92px; min-height: 27px; padding: 4px 7px; font-size: 11px; }
+    }
     .countdown-display {
       position: absolute; top: 50%; left: calc(100% + 8px); transform: translateY(-50%);
       min-width: 70px; padding: 2px 10px; border: 1px solid #4ade80; border-radius: 4px;
@@ -136,6 +151,12 @@
       <button type="button" class="interact-icon" id="iconFs" data-x="478" data-y="1326" aria-label="切换 FS 倒计时" style="background-image:url('icon/fs.png')">
         <span class="countdown-display" id="cdFs">--:--</span>
       </button>
+
+      <!-- 过点卡开关按钮，坐标以原始地图图片像素为基准 -->
+      <button type="button" class="pass-point-btn" data-x="335" data-y="524" aria-pressed="false">过点卡：关</button>
+      <button type="button" class="pass-point-btn" data-x="413" data-y="350" aria-pressed="false">过点卡：关</button>
+      <button type="button" class="pass-point-btn" data-x="868" data-y="315" aria-pressed="false">过点卡：关</button>
+      <button type="button" class="pass-point-btn" data-x="974" data-y="654" aria-pressed="false">过点卡：关</button>
     </div>
   </main>
 
@@ -274,12 +295,22 @@
       cdFs.classList.remove('warning');
     });
 
-    // 图标坐标以原地图图片的像素为基准，随图片缩放同步换算为百分比。
+    // 过点卡按钮：默认关闭，点击后在黄色（关）与橙色（开）之间切换。
+    document.querySelectorAll('.pass-point-btn').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const enabled = button.classList.toggle('active');
+        button.textContent = enabled ? '过点卡：开' : '过点卡：关';
+        button.setAttribute('aria-pressed', String(enabled));
+      });
+    });
+
+    // 图标和过点卡按钮坐标以原地图图片的像素为基准，随图片缩放同步换算为百分比。
     const mapImage = document.getElementById('mapImage');
     const mapContainer = document.getElementById('mapContainer');
     function positionMapIcons() {
       if (!mapImage.naturalWidth || !mapImage.naturalHeight) return;
-      mapContainer.querySelectorAll('.interact-icon').forEach((icon) => {
+      mapContainer.querySelectorAll('.interact-icon, .pass-point-btn').forEach((icon) => {
         const x = Number(icon.dataset.x);
         const y = Number(icon.dataset.y);
         icon.style.left = `${(x / mapImage.naturalWidth) * 100}%`;
